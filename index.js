@@ -28,7 +28,8 @@ async function run() {
     // database and collection
     const db = client.db("futureStudyDB");
     const usersCollection = db.collection("users");
-
+    const scholarshipCollection = db.collection("scholarships");
+    // users
     // 🔹 Store new user on registration
     app.post("/users", async (req, res) => {
       const user = req.body;
@@ -67,6 +68,16 @@ async function run() {
         console.error(err);
         res.status(500).send({ error: "Something went wrong" });
       }
+    });
+    // scholarhips              scholarhips                            scholarhips
+    // get scholarship by searchquery
+    app.get("/scholarships", async (req, res) => {
+      const search = req.query.search || "";
+      const query = {
+        $or: [{ scholarshipName: { $regex: search, $options: "i" } }, { universityName: { $regex: search, $options: "i" } }, { degree: { $regex: search, $options: "i" } }],
+      };
+      const result = await scholarshipCollection.find(query).toArray();
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
