@@ -27,7 +27,31 @@ async function run() {
     await client.connect();
     // database and collection
     const db = client.db("futureStudyDB");
-    // const parcelCollection = db.collection("parcels");
+    const usersCollection = db.collection("users");
+
+    // 🔹 Store new user on registration
+    app.post("/users", async (req, res) => {
+      const user = req.body;
+
+      if (!user.email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+
+      try {
+        // Check if user already exists
+        const existingUser = await usersCollection.findOne({ email: user.email });
+        if (existingUser) {
+          return res.status(200).json({ message: "User already exists" });
+        }
+
+        // Insert new user
+        const result = await usersCollection.insertOne(user);
+        res.status(201).json({ message: "User created", insertedId: result.insertedId });
+      } catch (error) {
+        console.error("User insert error:", error);
+        res.status(500).json({ error: "Internal server error" });
+      }
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
