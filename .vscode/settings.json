@@ -1,0 +1,9 @@
+{
+  "workbench.colorCustomizations": {
+    "editor.bracketPairColorization.enabled": true,
+    "editor.guides.bracketPairs": "active",
+    "activityBar.background": "#570948",
+    "titleBar.activeBackground": "#7A0C64",
+    "titleBar.activeForeground": "#FFFBFE"
+  }
+}
