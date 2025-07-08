@@ -53,6 +53,22 @@ async function run() {
       }
     });
 
+    //Update last login
+    // 🔄 Update last_login on login
+    app.patch("/users/:email", async (req, res) => {
+      const email = req.params.email;
+      const { last_login } = req.body;
+
+      try {
+        const result = await usersCollection.updateOne({ email }, { $set: { last_login } });
+
+        res.send({ modified: result.modifiedCount > 0 });
+      } catch (err) {
+        console.error(err);
+        res.status(500).send({ error: "Something went wrong" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
