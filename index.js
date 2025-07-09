@@ -9,7 +9,7 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@infinity-cluster.qbjm0du.mongodb.net/?retryWrites=true&w=majority&appName=infinity-cluster`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
@@ -29,6 +29,8 @@ async function run() {
     const db = client.db("futureStudyDB");
     const usersCollection = db.collection("users");
     const scholarshipCollection = db.collection("scholarships");
+    const reviewsCollection = db.collection("reviews");
+
     // users
     // 🔹 Store new user on registration
     app.post("/users", async (req, res) => {
@@ -77,6 +79,78 @@ async function run() {
         $or: [{ scholarshipName: { $regex: search, $options: "i" } }, { universityName: { $regex: search, $options: "i" } }, { degree: { $regex: search, $options: "i" } }],
       };
       const result = await scholarshipCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // get scholarhsipt by id
+
+    app.get("/scholarships/:id", async (req, res) => {
+      const { id } = req.params;
+      const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
+
+    // top scholarhships
+    // 🥇 Top Scholarships Route
+    app.get("/top-scholarships", async (req, res) => {
+      try {
+        const topScholarships = await scholarshipCollection.find().sort({ applicationFees: 1, scholarshipPostDate: -1 }).limit(6).toArray();
+
+        const withAvgRatings = await Promise.all(
+          topScholarships.map(async (scholarship) => {
+            const scholarshipId = scholarship._id.toString();
+            const reviews = await reviewsCollection.find({ scholarshipId }).toArray();
+
+            const totalReviews = reviews.length;
+            const avgRating = totalReviews ? reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews : 0;
+
+            return {
+              ...scholarship,
+              avgRating: parseFloat(avgRating.toFixed(2)),
+              totalReviews,
+            };
+          })
+        );
+
+        res.send(withAvgRatings);
+      } catch (error) {
+        console.error("Failed to fetch top scholarships:", error);
+        res.status(500).send({ error: "Failed to fetch data" });
+      }
+    });
+
+    // reviews
+
+    // Submit a new review
+    app.post("/reviews", async (req, res) => {
+      const review = req.body;
+      try {
+        await reviewsCollection.insertOne(review);
+
+        // Recalculate average rating
+        const all = await reviewsCollection.find({ scholarshipId: review.scholarshipId }).toArray();
+        const avg = all.reduce((sum, r) => sum + r.rating, 0) / all.length;
+
+        await scholarshipCollection.updateOne(
+          { _id: new ObjectId(review.scholarshipId) },
+          {
+            $set: {
+              avgRating: parseFloat(avg.toFixed(2)),
+              totalReviews: all.length,
+            },
+          }
+        );
+
+        res.status(200).json({ message: "Review added" });
+      } catch (err) {
+        res.status(500).json({ error: "Failed to submit review" });
+      }
+    });
+
+    // Get all reviews for a scholarship
+    app.get("/reviews/:id", async (req, res) => {
+      const id = req.params.id;
+      const result = await reviewsCollection.find({ scholarshipId: id }).toArray();
       res.send(result);
     });
 
