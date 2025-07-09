@@ -9,6 +9,9 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+const Stripe = require("stripe");
+const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
+
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@infinity-cluster.qbjm0du.mongodb.net/?retryWrites=true&w=majority&appName=infinity-cluster`;
 
@@ -30,6 +33,7 @@ async function run() {
     const usersCollection = db.collection("users");
     const scholarshipCollection = db.collection("scholarships");
     const reviewsCollection = db.collection("reviews");
+    const applicationsCollection = db.collection("applications");
 
     // users
     // 🔹 Store new user on registration
@@ -152,6 +156,42 @@ async function run() {
       const id = req.params.id;
       const result = await reviewsCollection.find({ scholarshipId: id }).toArray();
       res.send(result);
+    });
+
+    // // Save scholarship application
+    app.post("/apply-scholarship", async (req, res) => {
+      const applicationData = req.body;
+
+      try {
+        // You can validate fields here if needed
+
+        const result = await applicationsCollection.insertOne(applicationData);
+        res.status(201).json({ message: "Application submitted successfully", insertedId: result.insertedId });
+      } catch (error) {
+        res.status(500).json({ error: "Failed to save application" });
+      }
+    });
+
+    // payment
+
+    // Create payment intent
+    app.post("/create-payment-intent", async (req, res) => {
+      const { amount } = req.body;
+
+      try {
+        const paymentIntent = await stripe.paymentIntents.create({
+          amount: amount * 100, // Stripe expects amount in cents
+          currency: "usd",
+          payment_method_types: ["card"],
+        });
+
+        res.send({
+          clientSecret: paymentIntent.client_secret,
+        });
+      } catch (error) {
+        console.error("Payment Intent Error:", error);
+        res.status(500).send({ error: "Payment failed" });
+      }
     });
 
     // Send a ping to confirm a successful connection
