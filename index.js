@@ -221,6 +221,7 @@ async function run() {
         res.status(500).json({ error: "Failed to save application" });
       }
     });
+
     // // get my application
 
     app.get("/applications/my", verifyToken, async (req, res) => {
@@ -237,6 +238,23 @@ async function run() {
         res.status(500).json({ message: "Internal Server Error" });
       }
     });
+
+    // Add GET Route for one application
+    app.get("/applications/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const result = await applicationsCollection.findOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
+    // Add PATCH route for editing
+
+    app.patch("/applications/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const updatedData = req.body;
+
+      const result = await applicationsCollection.updateOne({ _id: new ObjectId(id) }, { $set: updatedData });
+      res.send(result);
+    });
+
     // // cancel my application
 
     app.patch("/applications/:id/cancel", verifyToken, async (req, res) => {
