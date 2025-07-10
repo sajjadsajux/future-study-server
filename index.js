@@ -130,6 +130,20 @@ async function run() {
       const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
       res.send(result);
     });
+    // PATCH update scholarship
+    app.patch("/scholarships/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const updatedData = req.body;
+      const result = await scholarshipCollection.updateOne({ _id: new ObjectId(id) }, { $set: updatedData });
+      res.send(result);
+    });
+
+    // DELETE scholarship
+    app.delete("/scholarships/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const result = await scholarshipCollection.deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
 
     // top scholarhships
     // 🥇 Top Scholarships Route
