@@ -20,22 +20,6 @@ admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
 });
 
-const verifyToken = async (req, res, next) => {
-  const authHeader = req.headers.authorization || "";
-  if (!authHeader.startsWith("Bearer ")) {
-    return res.status(401).send({ error: "Unauthorized" });
-  }
-  const token = authHeader.split(" ")[1];
-
-  try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
-    req.user = decodedToken;
-    next();
-  } catch (error) {
-    res.status(401).send({ error: "Unauthorized" });
-  }
-};
-
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@infinity-cluster.qbjm0du.mongodb.net/?retryWrites=true&w=majority&appName=infinity-cluster`;
 
@@ -58,6 +42,37 @@ async function run() {
     const scholarshipCollection = db.collection("scholarships");
     const reviewsCollection = db.collection("reviews");
     const applicationsCollection = db.collection("applications");
+
+    const verifyToken = async (req, res, next) => {
+      const authHeader = req.headers.authorization || "";
+      if (!authHeader.startsWith("Bearer ")) {
+        return res.status(401).send({ error: "Unauthorized" });
+      }
+      const token = authHeader.split(" ")[1];
+
+      try {
+        const decodedToken = await admin.auth().verifyIdToken(token);
+        req.user = decodedToken;
+        next();
+      } catch (error) {
+        res.status(401).send({ error: "Unauthorized" });
+      }
+    };
+    const verifyModeratorOrAdmin = async (req, res, next) => {
+      const email = req.user?.email;
+
+      if (!email) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const user = await usersCollection.findOne({ email });
+
+      if (!user || (user.role !== "moderator" && user.role !== "admin")) {
+        return res.status(403).json({ message: "Forbidden: Not a moderator or admin" });
+      }
+
+      next();
+    };
 
     // users
     // 🔹 Store new user on registration
@@ -113,6 +128,18 @@ async function run() {
     });
 
     // scholarhips              scholarhips                            scholarhips
+
+    app.post("/scholarships", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+      try {
+        const scholarship = req.body;
+        const result = await scholarshipCollection.insertOne(scholarship);
+        res.send(result);
+      } catch (error) {
+        console.error("Error adding scholarship:", error);
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
     // get scholarship by searchquery
     app.get("/scholarships", async (req, res) => {
       const search = req.query.search || "";
