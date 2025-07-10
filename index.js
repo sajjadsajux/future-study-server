@@ -160,6 +160,22 @@ async function run() {
       }
     });
 
+    // scholarhship details
+    // GET single scholarship by ID
+    app.get("/scholarships-details/:id", async (req, res) => {
+      const { id } = req.params;
+      try {
+        const scholarship = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
+        if (!scholarship) {
+          return res.status(404).json({ message: "Scholarship not found" });
+        }
+        res.json(scholarship);
+      } catch (error) {
+        console.error("Error fetching scholarship:", error);
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
     // reviews
 
     // Submit a new review
