@@ -12,6 +12,30 @@ app.use(express.json());
 const Stripe = require("stripe");
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
+var admin = require("firebase-admin");
+
+const decodedKey = Buffer.from(process.env.FB_SERVICE_KEY, "base64").toString("utf8");
+const serviceAccount = JSON.parse(decodedKey);
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+const verifyToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return res.status(401).send({ error: "Unauthorized" });
+  }
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decodedToken = await admin.auth().verifyIdToken(token);
+    req.user = decodedToken;
+    next();
+  } catch (error) {
+    res.status(401).send({ error: "Unauthorized" });
+  }
+};
+
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@infinity-cluster.qbjm0du.mongodb.net/?retryWrites=true&w=majority&appName=infinity-cluster`;
 
@@ -75,6 +99,19 @@ async function run() {
         res.status(500).send({ error: "Something went wrong" });
       }
     });
+
+    //  get user roles
+
+    app.get("/users/:email/role", async (req, res) => {
+      const email = req.params.email;
+      const user = await usersCollection.findOne({ email });
+      if (user && user.role) {
+        res.json({ role: user.role });
+      } else {
+        res.json({ role: "user" }); // default role
+      }
+    });
+
     // scholarhips              scholarhips                            scholarhips
     // get scholarship by searchquery
     app.get("/scholarships", async (req, res) => {
@@ -158,6 +195,19 @@ async function run() {
       res.send(result);
     });
 
+    // submit review user
+    app.post("/reviews", verifyToken, async (req, res) => {
+      const review = req.body;
+
+      try {
+        const result = await reviewsCollection.insertOne(review);
+        res.json(result);
+      } catch (err) {
+        console.error("Error submitting review:", err);
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+
     // // Save scholarship application
     app.post("/apply-scholarship", async (req, res) => {
       const applicationData = req.body;
@@ -169,6 +219,35 @@ async function run() {
         res.status(201).json({ message: "Application submitted successfully", insertedId: result.insertedId });
       } catch (error) {
         res.status(500).json({ error: "Failed to save application" });
+      }
+    });
+    // // get my application
+
+    app.get("/applications/my", verifyToken, async (req, res) => {
+      const email = req.query.email;
+      if (!email || req.user.email !== email) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      try {
+        const applications = await applicationsCollection.find({ userEmail: email }).toArray();
+        res.json(applications);
+      } catch (err) {
+        console.error("Error fetching applications:", err);
+        res.status(500).json({ message: "Internal Server Error" });
+      }
+    });
+    // // cancel my application
+
+    app.patch("/applications/:id/cancel", verifyToken, async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        const result = await applicationsCollection.updateOne({ _id: new ObjectId(id) }, { $set: { applicationStatus: "cancelled" } });
+        res.json(result);
+      } catch (err) {
+        console.error("Error cancelling application:", err);
+        res.status(500).json({ message: "Internal Server Error" });
       }
     });
 
