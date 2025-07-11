@@ -326,6 +326,51 @@ async function run() {
       }
     });
 
+    // for admin and moderator applications
+    app.get("/applications", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+      try {
+        const applications = await applicationsCollection.find().toArray();
+        res.send(applications);
+      } catch (err) {
+        console.error("Failed to fetch applications:", err);
+        res.status(500).json({ message: "Internal server error" });
+      }
+    });
+
+    app.patch("/applications/feedback/:id", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+      const id = req.params.id;
+      const { feedback } = req.body;
+
+      if (!feedback) {
+        return res.status(400).json({ message: "Feedback is required" });
+      }
+
+      try {
+        const result = await applicationsCollection.updateOne({ _id: new ObjectId(id) }, { $set: { feedback } });
+        res.send(result);
+      } catch (err) {
+        console.error("Feedback error:", err);
+        res.status(500).json({ message: "Failed to add feedback" });
+      }
+    });
+
+    app.patch("/applications/status/:id", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+      const id = req.params.id;
+      const { applicationStatus } = req.body;
+
+      if (!["rejected", "pending", "processing", "completed"].includes(applicationStatus)) {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+
+      try {
+        const result = await applicationsCollection.updateOne({ _id: new ObjectId(id) }, { $set: { applicationStatus } });
+        res.send(result);
+      } catch (err) {
+        console.error("Status update error:", err);
+        res.status(500).json({ message: "Failed to update status" });
+      }
+    });
+
     // payment
 
     // Create payment intent
