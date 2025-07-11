@@ -251,19 +251,41 @@ async function run() {
       const result = await reviewsCollection.find({ scholarshipId: id }).toArray();
       res.send(result);
     });
-
-    // submit review user
-    app.post("/reviews", verifyToken, async (req, res) => {
-      const review = req.body;
-
+    // Get all reviews by a user
+    app.get("/my-reviews", verifyToken, async (req, res) => {
+      const email = req.query.email;
       try {
-        const result = await reviewsCollection.insertOne(review);
-        res.json(result);
-      } catch (err) {
-        console.error("Error submitting review:", err);
-        res.status(500).json({ message: "Internal Server Error" });
+        const reviews = await reviewsCollection.find({ userEmail: email }).toArray();
+        res.send(reviews);
+      } catch {
+        res.status(500).json({ error: "Failed to fetch user reviews" });
       }
     });
+
+    // Update review
+    app.patch("/reviews/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      const update = req.body;
+      try {
+        const result = await reviewsCollection.updateOne({ _id: new ObjectId(id) }, { $set: update });
+        res.send(result);
+      } catch {
+        res.status(500).json({ error: "Failed to update review" });
+      }
+    });
+
+    // Delete review
+    app.delete("/reviews/:id", verifyToken, async (req, res) => {
+      const { id } = req.params;
+      try {
+        const result = await reviewsCollection.deleteOne({ _id: new ObjectId(id) });
+        res.send(result);
+      } catch {
+        res.status(500).json({ error: "Failed to delete review" });
+      }
+    });
+
+    // application     // application     // application     // application
 
     // // Save scholarship application
     app.post("/apply-scholarship", async (req, res) => {
