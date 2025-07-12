@@ -244,6 +244,16 @@ async function run() {
         res.status(500).json({ error: "Failed to submit review" });
       }
     });
+    // all reviews
+
+    app.get("/reviews", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+      try {
+        const result = await reviewsCollection.find().toArray();
+        res.send(result);
+      } catch (err) {
+        res.status(500).json({ error: "Failed to fetch reviews" });
+      }
+    });
 
     // Get all reviews for a scholarship
     app.get("/reviews/:id", async (req, res) => {
