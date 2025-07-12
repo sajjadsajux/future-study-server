@@ -397,9 +397,31 @@ async function run() {
     });
 
     // for admin and moderator applications
+    // app.get("/applications", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
+    //   try {
+    //     const applications = await applicationsCollection.find().toArray();
+    //     res.send(applications);
+    //   } catch (err) {
+    //     console.error("Failed to fetch applications:", err);
+    //     res.status(500).json({ message: "Internal server error" });
+    //   }
+    // });
+
+    // For admin and moderator: fetch applications with optional sorting
+
     app.get("/applications", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
       try {
-        const applications = await applicationsCollection.find().toArray();
+        const sortBy = req.query.sortBy; // expected: 'appliedDate' or 'applicationDeadline'
+        const sortOrder = req.query.order === "desc" ? -1 : 1;
+
+        const sortOptions = {};
+        if (sortBy === "applicationDate") {
+          sortOptions.applicationDate = sortOrder;
+        } else if (sortBy === "scholarshipDeadline") {
+          sortOptions.scholarshipDeadline = sortOrder;
+        }
+
+        const applications = await applicationsCollection.find().sort(sortOptions).toArray();
         res.send(applications);
       } catch (err) {
         console.error("Failed to fetch applications:", err);
