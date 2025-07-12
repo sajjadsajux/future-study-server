@@ -163,12 +163,29 @@ async function run() {
 
     // get scholarship by searchquery
     app.get("/scholarships", async (req, res) => {
-      const search = req.query.search || "";
-      const query = {
-        $or: [{ scholarshipName: { $regex: search, $options: "i" } }, { universityName: { $regex: search, $options: "i" } }, { degree: { $regex: search, $options: "i" } }],
-      };
-      const result = await scholarshipCollection.find(query).toArray();
-      res.send(result);
+      try {
+        const search = req.query.search || "";
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const query = {
+          $or: [{ scholarshipName: { $regex: search, $options: "i" } }, { universityName: { $regex: search, $options: "i" } }, { degree: { $regex: search, $options: "i" } }],
+        };
+
+        const total = await scholarshipCollection.countDocuments(query);
+        const scholarships = await scholarshipCollection.find(query).skip(skip).limit(limit).toArray();
+
+        res.send({
+          scholarships,
+          currentPage: page,
+          totalPages: Math.ceil(total / limit),
+          totalItems: total,
+        });
+      } catch (err) {
+        console.error("Error fetching paginated scholarships:", err);
+        res.status(500).json({ error: "Failed to fetch scholarships" });
+      }
     });
 
     // get scholarhsipt by id
