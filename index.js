@@ -99,6 +99,27 @@ async function run() {
       }
     });
 
+    // Update user role
+    app.patch("/users/:id/role", async (req, res) => {
+      const { id } = req.params;
+      const { role } = req.body;
+      const result = await usersCollection.updateOne({ _id: new ObjectId(id) }, { $set: { role } });
+      res.send(result);
+    });
+
+    // Delete user
+    app.delete("/users/:id", async (req, res) => {
+      const { id } = req.params;
+      const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+      res.send(result);
+    });
+
+    // Get all users
+    app.get("/users", async (req, res) => {
+      const users = await usersCollection.find().toArray();
+      res.send(users);
+    });
+
     //Update last login
     // 🔄 Update last_login on login
     app.patch("/users/:email", async (req, res) => {
