@@ -120,6 +120,21 @@ async function run() {
       res.send(users);
     });
 
+    // Assuming you use Express and MongoDB (e.g., with collection `usersCollection`)
+
+    app.get("/users/email/:email", async (req, res) => {
+      const email = req.params.email;
+
+      try {
+        const user = await usersCollection.findOne({ email });
+        if (!user) return res.status(404).json({ error: "User not found" });
+        res.json(user);
+      } catch (error) {
+        console.error("Fetch user by email error:", error);
+        res.status(500).json({ error: "Server error" });
+      }
+    });
+
     //Update last login
     // 🔄 Update last_login on login
     app.patch("/users/:email", async (req, res) => {
@@ -460,6 +475,33 @@ async function run() {
       } catch (err) {
         console.error("Status update error:", err);
         res.status(500).json({ message: "Failed to update status" });
+      }
+    });
+
+    // GET /admin/applications-summary
+    app.get("/applications-summary", async (req, res) => {
+      try {
+        const summary = await applicationsCollection
+          .aggregate([
+            {
+              $group: {
+                _id: "$applicationStatus",
+                count: { $sum: 1 },
+              },
+            },
+          ])
+          .toArray();
+
+        // Transform to frontend-friendly format
+        const formatted = summary.map((item) => ({
+          name: item._id,
+          value: item.count,
+        }));
+
+        res.send(formatted);
+      } catch (err) {
+        console.error("Failed to get summary:", err);
+        res.status(500).send({ error: "Internal server error" });
       }
     });
 
