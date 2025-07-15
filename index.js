@@ -1,6 +1,6 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -35,7 +35,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
     // database and collection
     const db = client.db("futureStudyDB");
     const usersCollection = db.collection("users");
@@ -109,9 +109,20 @@ async function run() {
 
     // Delete user
     app.delete("/users/:id", async (req, res) => {
-      const { id } = req.params;
-      const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
-      res.send(result);
+      try {
+        const { id } = req.params;
+        const user = await usersCollection.findOne({ _id: new ObjectId(id) });
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        await admin.auth().deleteUser(user.firebaseUid);
+
+        const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+
+        res.json({ message: "User deleted from Firebase and database", result });
+      } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Failed to delete user" });
+      }
     });
 
     // Get all users
@@ -229,7 +240,7 @@ async function run() {
     // 🥇 Top Scholarships Route
     app.get("/top-scholarships", async (req, res) => {
       try {
-        const topScholarships = await scholarshipCollection.find().sort({ applicationFees: 1, scholarshipPostDate: -1 }).limit(6).toArray();
+        const topScholarships = await scholarshipCollection.find().sort({ applicationFees: 1, scholarshipPostDate: -1 }).limit(8).toArray();
 
         const withAvgRatings = await Promise.all(
           topScholarships.map(async (scholarship) => {
@@ -304,6 +315,18 @@ async function run() {
         const result = await reviewsCollection.find().toArray();
         res.send(result);
       } catch (err) {
+        res.status(500).json({ error: "Failed to fetch reviews" });
+      }
+    });
+
+    // Fetch all reviews without filter to test
+    app.get("/success-reviews", async (req, res) => {
+      try {
+        const result = await reviewsCollection.find().limit(10).toArray();
+        console.log("All reviews:", result);
+        res.send(result);
+      } catch (err) {
+        console.error(err);
         res.status(500).json({ error: "Failed to fetch reviews" });
       }
     });
@@ -528,7 +551,7 @@ async function run() {
     });
 
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
+    // await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
     // Ensures that the client will close when you finish/error

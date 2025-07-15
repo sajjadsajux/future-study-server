@@ -1,3 +1,5 @@
 node_modules
 .env
 fs-firebase-adminsdk.json
+vercel.json
+.vercel
