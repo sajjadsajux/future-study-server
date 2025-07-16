@@ -131,8 +131,6 @@ async function run() {
       res.send(users);
     });
 
-    // Assuming you use Express and MongoDB (e.g., with collection `usersCollection`)
-
     app.get("/users/email/:email", async (req, res) => {
       const email = req.params.email;
 
@@ -216,7 +214,7 @@ async function run() {
 
     // get scholarhsipt by id
 
-    app.get("/scholarships/:id", async (req, res) => {
+    app.get("/scholarships/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
       const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
       res.send(result);
@@ -267,7 +265,7 @@ async function run() {
 
     // scholarhship details
     // GET single scholarship by ID
-    app.get("/scholarships-details/:id", async (req, res) => {
+    app.get("/scholarships-details/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
       try {
         const scholarship = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
