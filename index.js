@@ -100,7 +100,7 @@ async function run() {
     });
 
     // Update user role
-    app.patch("/users/:id/role", async (req, res) => {
+    app.patch("/users/:id/role", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
       const { id } = req.params;
       const { role } = req.body;
       const result = await usersCollection.updateOne({ _id: new ObjectId(id) }, { $set: { role } });
@@ -108,7 +108,7 @@ async function run() {
     });
 
     // Delete user
-    app.delete("/users/:id", async (req, res) => {
+    app.delete("/users/:id", verifyToken, async (req, res) => {
       try {
         const { id } = req.params;
         const user = await usersCollection.findOne({ _id: new ObjectId(id) });
@@ -126,14 +126,14 @@ async function run() {
     });
 
     // Get all users
-    app.get("/users", async (req, res) => {
+    app.get("/users", verifyToken, async (req, res) => {
       const users = await usersCollection.find().toArray();
       res.send(users);
     });
 
     // Assuming you use Express and MongoDB (e.g., with collection `usersCollection`)
 
-    app.get("/users/email/:email", async (req, res) => {
+    app.get("/users/email/:email", verifyToken, async (req, res) => {
       const email = req.params.email;
 
       try {
@@ -148,7 +148,7 @@ async function run() {
 
     //Update last login
     // 🔄 Update last_login on login
-    app.patch("/users/:email", async (req, res) => {
+    app.patch("/users/:email", verifyToken, async (req, res) => {
       const email = req.params.email;
       const { last_login } = req.body;
 
@@ -164,7 +164,7 @@ async function run() {
 
     //  get user roles
 
-    app.get("/users/:email/role", async (req, res) => {
+    app.get("/users/:email/role", verifyToken, async (req, res) => {
       const email = req.params.email;
       const user = await usersCollection.findOne({ email });
       if (user && user.role) {
@@ -188,7 +188,7 @@ async function run() {
     });
 
     // get scholarship by searchquery
-    app.get("/scholarships", async (req, res) => {
+    app.get("/scholarships", verifyToken, async (req, res) => {
       try {
         const search = req.query.search || "";
         const page = parseInt(req.query.page) || 1;
@@ -216,7 +216,7 @@ async function run() {
 
     // get scholarhsipt by id
 
-    app.get("/scholarships/:id", async (req, res) => {
+    app.get("/scholarships/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
       const result = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
       res.send(result);
@@ -238,7 +238,7 @@ async function run() {
 
     // top scholarhships
     // 🥇 Top Scholarships Route
-    app.get("/top-scholarships", async (req, res) => {
+    app.get("/top-scholarships", verifyToken, async (req, res) => {
       try {
         const topScholarships = await scholarshipCollection.find().sort({ applicationFees: 1, scholarshipPostDate: -1 }).limit(8).toArray();
 
@@ -267,7 +267,7 @@ async function run() {
 
     // scholarhship details
     // GET single scholarship by ID
-    app.get("/scholarships-details/:id", async (req, res) => {
+    app.get("/scholarships-details/:id", verifyToken, async (req, res) => {
       const { id } = req.params;
       try {
         const scholarship = await scholarshipCollection.findOne({ _id: new ObjectId(id) });
@@ -284,7 +284,7 @@ async function run() {
     // reviews
 
     // Submit a new review
-    app.post("/reviews", async (req, res) => {
+    app.post("/reviews", verifyToken, async (req, res) => {
       const review = req.body;
       try {
         await reviewsCollection.insertOne(review);
@@ -320,7 +320,7 @@ async function run() {
     });
 
     // Fetch all reviews without filter to test
-    app.get("/success-reviews", async (req, res) => {
+    app.get("/success-reviews", verifyToken, async (req, res) => {
       try {
         const result = await reviewsCollection.find().limit(10).toArray();
         console.log("All reviews:", result);
@@ -332,7 +332,7 @@ async function run() {
     });
 
     // Get all reviews for a scholarship
-    app.get("/reviews/:id", async (req, res) => {
+    app.get("/reviews/:id", verifyToken, async (req, res) => {
       const id = req.params.id;
       const result = await reviewsCollection.find({ scholarshipId: id }).toArray();
       res.send(result);
@@ -374,7 +374,7 @@ async function run() {
     // application     // application     // application     // application
 
     // // Save scholarship application
-    app.post("/apply-scholarship", async (req, res) => {
+    app.post("/apply-scholarship", verifyToken, async (req, res) => {
       const applicationData = req.body;
 
       try {
@@ -502,7 +502,7 @@ async function run() {
     });
 
     // GET /admin/applications-summary
-    app.get("/applications-summary", async (req, res) => {
+    app.get("/applications-summary", verifyToken, verifyModeratorOrAdmin, async (req, res) => {
       try {
         const summary = await applicationsCollection
           .aggregate([
@@ -531,7 +531,7 @@ async function run() {
     // payment
 
     // Create payment intent
-    app.post("/create-payment-intent", async (req, res) => {
+    app.post("/create-payment-intent", verifyToken, async (req, res) => {
       const { amount } = req.body;
 
       try {
