@@ -186,6 +186,7 @@ async function run() {
     });
 
     // get scholarship by searchquery
+    // get scholarship by searchquery
     app.get("/scholarships", async (req, res) => {
       try {
         const search = req.query.search || "";
@@ -193,12 +194,23 @@ async function run() {
         const limit = parseInt(req.query.limit) || 10;
         const skip = (page - 1) * limit;
 
+        const sortByDeadline = req.query.sortByDeadline || "soonest"; // new param
+        let sortOrder = 1;
+        if (sortByDeadline === "furthest") {
+          sortOrder = -1;
+        }
+
         const query = {
           $or: [{ scholarshipName: { $regex: search, $options: "i" } }, { universityName: { $regex: search, $options: "i" } }, { degree: { $regex: search, $options: "i" } }],
         };
 
         const total = await scholarshipCollection.countDocuments(query);
-        const scholarships = await scholarshipCollection.find(query).skip(skip).limit(limit).toArray();
+        const scholarships = await scholarshipCollection
+          .find(query)
+          .sort({ applicationDeadline: sortOrder }) // <-- added sort here
+          .skip(skip)
+          .limit(limit)
+          .toArray();
 
         res.send({
           scholarships,
